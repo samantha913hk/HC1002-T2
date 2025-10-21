@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anatomy Charades Game</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #ffcc00;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        h2 {
+            font-size: 1.8rem;
+            margin: 20px 0;
+            color: #ffcc00;
+        }
+        
+        .timer-container {
+            margin: 20px 0;
+        }
+        
+        .timer {
+            font-size: 5rem;
+            font-weight: bold;
+            color: #4CAF50;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.7);
+            transition: all 0.3s ease;
+        }
+        
+        .timer.warning {
+            color: #FF9800;
+            text-shadow: 0 0 10px rgba(255, 152, 0, 0.7);
+        }
+        
+        .timer.danger {
+            color: #F44336;
+            text-shadow: 0 0 10px rgba(244, 67, 54, 0.7);
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .term-display {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin: 30px 0;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .term-display.highlight {
+            background-color: rgba(255, 204, 0, 0.2);
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.5);
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 25px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        #startBtn {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        #nextBtn {
+            background-color: #2196F3;
+            color: white;
+        }
+        
+        #nextGroupBtn {
+            background-color: #9C27B0;
+            color: white;
+        }
+        
+        #resetBtn {
+            background-color: #FF9800;
+            color: white;
+        }
+        
+        .groups-container {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .group {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .group.active {
+            background-color: rgba(255, 204, 0, 0.3);
+            box-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+        }
+        
+        .group h3 {
+            color: #ffcc00;
+            margin-bottom: 10px;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+        }
+        
+        .group-transition, .winner-screen {
+            background-color: rgba(0, 0, 0, 0.8);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .group-transition h2, .winner-screen h2 {
+            font-size: 3rem;
+            margin-bottom: 30px;
+        }
+        
+        .group-transition p, .winner-screen p {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+        }
+        
+        .time-display {
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+        
+        .winner-trophy {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-30px);}
+            60% {transform: translateY(-15px);}
+        }
+        
+        .results-table {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            width: 80%;
+            max-width: 500px;
+        }
+        
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .result-row:last-child {
+            border-bottom: none;
+        }
+        
+        .winner-row {
+            background-color: rgba(255, 204, 0, 0.3);
+            border-radius: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Anatomy Charades Game</h1>
+        <p>HC1002-20 25-26 Anatomy Tutorial 2 – Musculoskeletal and Nervous System</p>
+        
+        <div class="term-display" id="termDisplay">
+            Click "Start Game" to begin!
+        </div>
+        
+        <div class="timer-container">
+            <div class="timer" id="timer">60</div>
+        </div>
+        
+        <div class="controls">
+            <button id="startBtn">Start Game</button>
+            <button id="nextBtn" disabled>Next Term</button>
+            <button id="nextGroupBtn" disabled>Next Group</button>
+            <button id="resetBtn">Reset Game</button>
+        </div>
+        
+        <div class="groups-container">
+            <div class="group" id="group1">
+                <h3>Group 1</h3>
+                <div>Score: <span id="score1">0</span>/14</div>
+                <div>Terms: <span id="terms1">0</span>/14</div>
+                <div class="time-display">Time: <span id="time1">0</span>s</div>
+            </div>
+            <div class="group" id="group2">
+                <h3>Group 2</h3>
+                <div>Score: <span id="score2">0</span>/14</div>
+                <div>Terms: <span id="terms2">0</span>/14</div>
+                <div class="time-display">Time: <span id="time2">0</span>s</div>
+            </div>
+            <div class="group" id="group3">
+                <h3>Group 3</h3>
+                <div>Score: <span id="score3">0</span>/14</div>
+                <div>Terms: <span id="terms3">0</span>/14</div>
+                <div class="time-display">Time: <span id="time3">0</span>s</div>
+            </div>
+            <div class="group" id="group4">
+                <h3>Group 4</h3>
+                <div>Score: <span id="score4">0</span>/14</div>
+                <div>Terms: <span id="terms4">0</span>/14</div>
+                <div class="time-display">Time: <span id="time4">0</span>s</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        HC1002 Anatomy Tutorial 2 - Anatomy Charades | Musculoskeletal and Nervous System
+    </div>
+
+    <script>
+        // Anatomical terms from the PDF
+        const anatomicalTerms = [
+            // Skull and Vertebral Column
+            "Frontal Bone", "Sphenoid Bone", "Parietal Bone", "Temporal Bone", 
+            "Occipital Bone", "Foramen Magnum", "Cervical Vertebrae", 
+            "Thoracic Vertebrae", "Lumbar Vertebrae", "Sacrum", "Coccyx", 
+            "Sternum", "Ribs", "Costal Cartilage",
+            
+            // Pectoral Girdle & Upper Limb
+            "Clavicle", "Scapula", "Humerus", "Ulna", "Radius", "Carpals", 
+            "Metacarpals", "Phalanges",
+            
+            // Pelvic Girdle & Lower Limb
+            "Iliac Crest", "Illum", "Sacroiliac Joint", "Ischium", "Pubis", 
+            "Pubic Symphysis", "Ischial Tuberosity", "Femur", "Tibia", 
+            "Fibula", "Patella", "Tarsals", "Metatarsals", "Phalanges", 
+            "Acetabulum",
+            
+            // Nervous System - Brain
+            "Frontal Lobe", "Temporal Lobe", "Parietal Lobe", "Occipital Lobe", 
+            "Cerebellum", "Thalamus", "Hypothalamus", "Epithalamus", 
+            "Midbrain", "Pons", "Medulla Oblongata", "Cerebrum",
+            
+            // Nervous System - Spinal Cord & Nerves
+            "Spinal Cord", "Spinal Nerve", "Cauda Equina",
+            
+            // Nervous System - Cells
+            "Dendrites", "Cell Body", "Axon", "Myelin Sheaths", "Synapse"
+        ];
+
+        let timer;
+        let timeLeft = 60;
+        let currentTermIndex = 0;
+        let terms = [];
+        let usedTerms = [];
+        let currentGroup = 1;
+        let termsThisGroup = 0;
+        let groupStartTime = 0;
+        let gameCompleted = false;
+        
+        // Group data
+        const groups = [
+            { id: 1, score: 0, termsCompleted: 0, time: 0, active: true },
+            { id: 2, score: 0, termsCompleted: 0, time: 0, active: false },
+            { id: 3, score: 0, termsCompleted: 0, time: 0, active: false },
+            { id: 4, score: 0, termsCompleted: 0, time: 0, active: false }
+        ];
+        
+        const timerElement = document.getElementById('timer');
+        const termDisplay = document.getElementById('termDisplay');
+        const startBtn = document.getElementById('startBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const nextGroupBtn = document.getElementById('nextGroupBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        
+        // Initialize the game
+        function initGame() {
+            // Reset all game state
+            currentTermIndex = 0;
+            currentGroup = 1;
+            termsThisGroup = 0;
+            usedTerms = [];
+            gameCompleted = false;
+            
+            // Reset group data
+            groups.forEach(group => {
+                group.score = 0;
+                group.termsCompleted = 0;
+                group.time = 0;
+                group.active = (group.id === 1);
+            });
+            
+            // Create a fresh shuffle of terms
+            terms = [...anatomicalTerms];
+            shuffleArray(terms);
+            
+            termDisplay.textContent = "Click 'Start Game' to begin!";
+            termDisplay.classList.remove('highlight');
+            resetTimer();
+            startBtn.disabled = false;
+            nextBtn.disabled = true;
+            nextGroupBtn.disabled = true;
+            
+            // Update group displays
+            updateGroupsDisplay();
+        }
+        
+        // Fisher-Yates shuffle algorithm for better randomization
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+        
+        // Smart shuffle that minimizes repeats
+        function smartShuffle() {
+            // If we've used more than half the terms, reset used terms
+            if (usedTerms.length > anatomicalTerms.length / 2) {
+                usedTerms = [];
+            }
+            
+            // Create a pool of terms that haven't been used recently
+            const availableTerms = anatomicalTerms.filter(term => !usedTerms.includes(term));
+            
+            // If we don't have enough available terms, reset used terms
+            if (availableTerms.length < 14) {
+                usedTerms = [];
+                return shuffleArray([...anatomicalTerms]);
+            }
+            
+            // Shuffle the available terms
+            return shuffleArray([...availableTerms]);
+        }
+        
+        // Start the game
+        function startGame() {
+            startBtn.disabled = true;
+            nextBtn.disabled = false;
+            nextGroupBtn.disabled = false;
+            groupStartTime = Date.now();
+            showNextTerm();
+            startTimer();
+        }
+        
+        // Show the next term
+        function showNextTerm() {
+            // Check if we need to get a new term
+            if (currentTermIndex >= terms.length) {
+                terms = smartShuffle();
+                currentTermIndex = 0;
+            }
+            
+            if (termsThisGroup < 14) {
+                termDisplay.textContent = terms[currentTermIndex];
+                termDisplay.classList.add('highlight');
+                
+                usedTerms.push(terms[currentTermIndex]);
+                currentTermIndex++;
+                termsThisGroup++;
+                
+                // Update the current group's terms completed
+                groups[currentGroup - 1].termsCompleted = termsThisGroup;
+                updateGroupsDisplay();
+            } else {
+                // End of group's turn
+                endGroupTurn();
+            }
+        }
+        
+        // End the current group's turn
+        function endGroupTurn() {
+            clearInterval(timer);
+            
+            // Calculate and record time for this group
+            const groupEndTime = Date.now();
+            const groupTime = Math.floor((groupEndTime - groupStartTime) / 1000);
+            groups[currentGroup - 1].time = groupTime;
+            
+            updateGroupsDisplay();
+            
+            // Check if all groups have completed
+            if (currentGroup === 4) {
+                showWinnerScreen();
+            } else {
+                showGroupTransition();
+            }
+        }
+        
+        // Move to the next group
+        function nextGroup() {
+            // Hide transition screen
+            const transition = document.querySelector('.group-transition');
+            if (transition) {
+                transition.remove();
+            }
+            
+            // Move to next group
+            groups[currentGroup - 1].active = false;
+            currentGroup = currentGroup < 4 ? currentGroup + 1 : 1;
+            groups[currentGroup - 1].active = true;
+            
+            // Reset for next group
+            termsThisGroup = 0;
+            groups[currentGroup - 1].termsCompleted = 0;
+            groupStartTime = Date.now();
+            
+            // Reshuffle terms for the new group
+            terms = smartShuffle();
+            currentTermIndex = 0;
+            
+            // Update display and start the timer
+            updateGroupsDisplay();
+            showNextTerm();
+            startTimer();
+        }
+        
+        // Show group transition screen
+        function showGroupTransition() {
+            const transition = document.createElement('div');
+            transition.className = 'group-transition';
+            transition.innerHTML = `
+                <h2>Group ${currentGroup} Finished!</h2>
+                <p>Score: ${groups[currentGroup - 1].score}/14</p>
+                <p>Time: ${groups[currentGroup - 1].time} seconds</p>
+                <p>Next up: Group ${currentGroup < 4 ? currentGroup + 1 : 1}</p>
+                <button id="continueBtn" style="padding: 15px 30px; font-size: 1.5rem; background-color: #9C27B0; color: white; border: none; border-radius: 8px; cursor: pointer;">Continue to Next Group</button>
+            `;
+            
+            document.body.appendChild(transition);
+            
+            // Add event listener to continue button
+            document.getElementById('continueBtn').addEventListener('click', nextGroup);
+        }
+        
+        // Determine the winner
+        function determineWinner() {
+            let winner = groups[0];
+            let isTie = false;
+            
+            for (let i = 1; i < groups.length; i++) {
+                if (groups[i].score > winner.score) {
+                    winner = groups[i];
+                    isTie = false;
+                } else if (groups[i].score === winner.score) {
+                    // Tie-breaker: faster time wins
+                    if (groups[i].time < winner.time) {
+                        winner = groups[i];
+                    }
+                    isTie = (groups[i].time === winner.time);
+                }
+            }
+            
+            // Check for actual tie (same score AND same time)
+            if (isTie) {
+                const tiedGroups = groups.filter(group => 
+                    group.score === winner.score && group.time === winner.time
+                );
+                if (tiedGroups.length > 1) {
+                    return { winner: null, tiedGroups: tiedGroups };
+                }
+            }
+            
+            return { winner: winner, tiedGroups: [] };
+        }
+        
+        // Show winner screen
+        function showWinnerScreen() {
+            gameCompleted = true;
+            
+            const result = determineWinner();
+            const winnerScreen = document.createElement('div');
+            winnerScreen.className = 'winner-screen';
+            
+            let winnerHTML = '';
+            
+            if (result.winner) {
+                winnerHTML = `
+                    <div class="winner-trophy">🏆</div>
+                    <h2>Congratulations!</h2>
+                    <p>Group ${result.winner.id} Wins!</p>
+                    <div class="results-table">
+                        ${groups.map(group => `
+                            <div class="result-row ${group.id === result.winner.id ? 'winner-row' : ''}">
+                                <span>Group ${group.id}</span>
+                                <span>Score: ${group.score}/14</span>
+                                <span>Time: ${group.time}s</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <p>Resetting game in 10 seconds...</p>
+                `;
+            } else {
+                winnerHTML = `
+                    <div class="winner-trophy">🏆</div>
+                    <h2>It's a Tie!</h2>
+                    <p>Groups ${result.tiedGroups.map(g => g.id).join(' & ')} are tied!</p>
+                    <div class="results-table">
+                        ${groups.map(group => `
+                            <div class="result-row ${result.tiedGroups.some(g => g.id === group.id) ? 'winner-row' : ''}">
+                                <span>Group ${group.id}</span>
+                                <span>Score: ${group.score}/14</span>
+                                <span>Time: ${group.time}s</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <p>Resetting game in 10 seconds...</p>
+                `;
+            }
+            
+            winnerScreen.innerHTML = winnerHTML;
+            document.body.appendChild(winnerScreen);
+            
+            // Auto-reset after 10 seconds
+            setTimeout(() => {
+                winnerScreen.remove();
+                initGame();
+            }, 10000);
+        }
+        
+        // Start the timer
+        function startTimer() {
+            clearInterval(timer);
+            timeLeft = 60;
+            updateTimerDisplay();
+            
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    timerElement.classList.add('danger');
+                    termDisplay.classList.remove('highlight');
+                } else if (timeLeft <= 10) {
+                    timerElement.classList.remove('warning');
+                    timerElement.classList.add('danger');
+                } else if (timeLeft <= 30) {
+                    timerElement.classList.add('warning');
+                }
+            }, 1000);
+        }
+        
+        // Reset the timer
+        function resetTimer() {
+            clearInterval(timer);
+            timeLeft = 60;
+            updateTimerDisplay();
+            timerElement.classList.remove('warning', 'danger');
+        }
+        
+        // Update the timer display
+        function updateTimerDisplay() {
+            timerElement.textContent = timeLeft;
+        }
+        
+        // Update group displays
+        function updateGroupsDisplay() {
+            groups.forEach(group => {
+                const groupElement = document.getElementById(`group${group.id}`);
+                const scoreElement = document.getElementById(`score${group.id}`);
+                const termsElement = document.getElementById(`terms${group.id}`);
+                const timeElement = document.getElementById(`time${group.id}`);
+                
+                scoreElement.textContent = group.score;
+                termsElement.textContent = group.termsCompleted;
+                timeElement.textContent = group.time;
+                
+                if (group.active) {
+                    groupElement.classList.add('active');
+                } else {
+                    groupElement.classList.remove('active');
+                }
+            });
+        }
+        
+        // Event listeners
+        startBtn.addEventListener('click', startGame);
+        
+        nextBtn.addEventListener('click', () => {
+            // Award point if time hasn't run out
+            if (timeLeft > 0) {
+                groups[currentGroup - 1].score++;
+            }
+            
+            resetTimer();
+            showNextTerm();
+            startTimer();
+        });
+        
+        nextGroupBtn.addEventListener('click', endGroupTurn);
+        
+        resetBtn.addEventListener('click', () => {
+            clearInterval(timer);
+            // Remove any screens if present
+            const transition = document.querySelector('.group-transition');
+            if (transition) {
+                transition.remove();
+            }
+            const winnerScreen = document.querySelector('.winner-screen');
+            if (winnerScreen) {
+                winnerScreen.remove();
+            }
+            initGame();
+        });
+        
+        // Initialize the game on page load
+        window.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
